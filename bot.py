@@ -20,21 +20,18 @@ import payments
 bot = Bot(os.environ["BOT_TOKEN"])
 dp = Dispatcher()
 WEBAPP_URL = os.environ["WEBAPP_URL"]              # https://<логин>.github.io/<репозиторий>/web/
-API_PUBLIC_URL = os.environ.get("API_PUBLIC_URL")  # wss://адрес-api.py/ws, без него магазин и друзья не работают
+# api.py с туннелем cloudflared сам пишет свой адрес в этот файл, поэтому вписывать его руками не нужно
+API_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "адрес сервера.txt")
 
-HELP = """Команды:
-/start — задачи на сегодня
-/test — мини-тест на 10 задач, чтобы бот подобрал уровень
-/stats — серия, оценка и слабые темы
-/buy — покупки за деньги
-/myid — твой номер в Telegram
 
-Для составителя задач:
-/add {JSON задачи} — добавить задачу или карточку
-/olymp {JSON олимпиады} — добавить олимпиаду в календарь, с полем "id" — изменить её
-
-Для администратора:
-/role номер student|manager|admin — выдать роль"""
+def api_public_url():
+    """wss://.../ws из переменной API_PUBLIC_URL или из файла. Без адреса магазин, друзья и календарь не работают."""
+    urls = [os.environ.get("API_PUBLIC_URL", "")]
+    if os.path.exists(API_FILE):
+        with open(API_FILE, encoding="utf-8") as f:
+            urls.append(f.read().strip())
+    # в .bat мог остаться образец wss://АДРЕС-ИЗ-NGROK/ws, его пропускаем
+    return next((u for u in urls if u.startswith(("wss://", "ws://")) and u.isascii()), "")
 
 
 def pack(payload):
@@ -47,27 +44,32 @@ async def me(user):
     items = [i for i in await db.owned_items(user["id"]) if i["is_equipped"] and i["kind"] != "pet"]
     return {
         "name": user["name"], "level": user["level"], "xp": user["xp"], "streak": user["streak_days"],
-        "premium": logic.premium(user), "hints": await logic.hints_left(user),
+        "premium": logic.premium(user), "hints": await logic.hints_left(user), "friend_code": user["friend_code"],
         "pet": {"name": pet["pet_name"], "image": pet["image"], "rarity": pet["rarity"]} if pet else None,
         "wear": [i["image"] for i in items if i["kind"] == "pet_wear"],
         "color": next((i["image"] for i in items if i["kind"] == "profile_color"), None),
     }
 
 
-def short(t):
-    return {k: t.get(k) for k in ("id", "topic", "level", "type", "text", "options", "intro_hint", "hint", "repeat")}
+def short(t, with_answer):
+    # с ответом приложение показывает «верно/неверно» сразу; XP всё равно считает бот по базе
+    keys = ["id", "topic", "level", "type", "text", "options", "intro_hint", "hint", "repeat"]
+    if with_answer:
+        keys += ["answer", "explanation"]
+    return {k: t.get(k) for k in keys}
 
 
 async def app_url(user, mode):
     tasks = await (db.test_tasks() if mode == "test" else logic.tasks_for_day(user))
     pet = await db.active_pet(user["id"])
-    payload = {"mode": mode, "me": await me(user), "tasks": [short(t) for t in tasks]}
+    payload = {"mode": mode, "me": await me(user), "tasks": [short(t, mode == "day") for t in tasks]}
     if mode == "day":
         payload["cards"] = [{"id": c["id"], "text": c["text"], "topic": c["topic"],
                              "chance": logic.card_chance(c, pet and pet["rarity"])} for c in await db.random_cards(3)]
     url = f"{WEBAPP_URL}?d={pack(payload)}"
-    if API_PUBLIC_URL:
-        url += "&api=" + quote(API_PUBLIC_URL, safe="")
+    api = api_public_url()
+    if api:
+        url += "&api=" + quote(api, safe="")
     return url
 
 
@@ -293,6 +295,7 @@ async def reminders():
 
 
 async def main():
+    print("Сервер для приложения:", api_public_url() or "не задан, запустите «запуск сервера.bat»")
     await asyncio.gather(dp.start_polling(bot), reminders())
 
 

@@ -112,7 +112,11 @@ function show(id) {
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.go === id));
   window.scrollTo(0, 0);
   if (id === 'task') openTask(current);
-  if (id === 'friends') request('friends');
+  if (id === 'friends') {
+    if (me.friend_code) $('my-code').textContent = me.friend_code;
+    if (online()) request('friends');
+    else $('friend-list').innerHTML = '<p class="note">Список друзей появится, когда приложение подключится к серверу</p>';
+  }
   if (id === 'shop') request('shop', { kind: document.querySelector('#shop-tabs .on').dataset.kind });
   if (id === 'profile' || id === 'pet') request('profile');
   if (id === 'calendar') { request('calendar', { tab: document.querySelector('#cal-tabs .on').dataset.tab }); renderMonth(); }
@@ -185,11 +189,11 @@ function openTask(i) {
   $('task-topic').textContent = `${t.topic} · ур. ${t.level}`;
   $('task-repeat').classList.toggle('hidden', !t.repeat);
   $('task-text').textContent = t.text;
-  $('hints-chip').textContent = `💡 ${hintsLeft}`;
+  $('hints-chip').textContent = hintsLeft;
   $('hint-btn').classList.toggle('hidden', day.mode === 'test' || !t.hint);
   $('pet-hint').classList.add('hidden');
-  $('feedback').classList.add('hidden');
-  $('answer-btn').textContent = 'Ответить';
+  $('sheet').classList.remove('up', 'ok', 'bad');
+  $('task-buttons').classList.remove('hidden');
   renderChain();
   renderBody(t);
   started = Date.now();
@@ -245,11 +249,35 @@ function readAnswer(t) {
   return ($('ans')?.value ?? '').trim();
 }
 
+// 3/4, 0,75 и 0.75 считаются одним ответом, как в logic.same_answer на сервере
+function toNumber(v) {
+  const x = String(v).trim().replace(/\s/g, '').replace(',', '.');
+  const m = x.match(/^(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/);
+  if (m) return +m[2] ? m[1] / m[2] : NaN;
+  return x !== '' && !isNaN(x) ? +x : NaN;
+}
+
+function isCorrect(t, answer) {
+  if (t.type === 'grid') {
+    const { size = 4, per_line = 2 } = t.options || {};
+    const cells = answer.split(';').filter(Boolean).map(c => c.split(',').map(Number));
+    return [...Array(size).keys()].every(i =>
+      cells.filter(([r]) => r === i).length === per_line && cells.filter(([, c]) => c === i).length === per_line);
+  }
+  const a = toNumber(answer), b = toNumber(t.answer);
+  if (!isNaN(a) && !isNaN(b)) return Math.abs(a - b) < 1e-9;
+  return String(answer).trim().toLowerCase() === String(t.answer ?? '').trim().toLowerCase();
+}
+
 $('answer-btn').onclick = () => {
   const t = day.tasks[current];
-  if (locked) return next();
+  if (locked) return;
   const answer = readAnswer(t);
-  if (!answer) { tg.HapticFeedback.notificationOccurred('warning'); return toast('Сначала ответь'); }
+  if (!answer) {
+    tg.HapticFeedback.notificationOccurred('warning');
+    shake(document.querySelector('#task .card'));
+    return toast('Сначала выбери или впиши ответ');
+  }
   locked = true;
   answers[current] = {
     id: t.id, answer,
@@ -257,16 +285,37 @@ $('answer-btn').onclick = () => {
     hint: !!answers[current]?.hint,
     pet_spoke: !$('pet-hint').classList.contains('hidden'),
   };
-  $('answer-btn').textContent = current < day.tasks.length - 1 ? 'Дальше' : 'Готово';
-  if (online() && day.mode === 'day') {
-    // проверку делает сервер: правильных ответов в приложении нет
-    request('check', { task_id: t.id, answer });
-  } else {
-    $('feedback').className = 'feedback';
-    $('feedback').textContent = 'Ответ принят. Итог пришлёт бот.';
-  }
   if (day.mode === 'day') maybeCard();
+  // в мини-тесте ответы не показываем, иначе это уже не проверка уровня
+  if (t.answer == null) return next();
+  const ok = isCorrect(t, answer);
+  answers[current].ok = ok;
+  showSheet(ok, t);
 };
+
+function showSheet(ok, t) {
+  const sheet = $('sheet');
+  sheet.classList.remove('ok', 'bad');
+  sheet.classList.add(ok ? 'ok' : 'bad', 'up');
+  $('sheet-icon').textContent = ok ? '✓' : '✕';
+  $('sheet-title').textContent = ok ? ['Верно!', 'Отлично!', 'Так держать!'][Math.floor(Math.random() * 3)] : 'Не совсем';
+  $('sheet-xp').textContent = ok ? `+${me.premium ? 20 : 10} XP` : '';
+  const right = t.type === 'grid' ? '' : `Правильный ответ: ${t.answer}. `;
+  $('sheet-text').textContent = (ok ? '' : right) + (t.explanation || (ok ? '' : 'Задача вернётся в повторе, разберём её ещё раз'));
+  $('sheet-next').textContent = current < day.tasks.length - 1 ? 'Дальше' : 'Закончить';
+  $('task-buttons').classList.add('hidden');
+  if (!ok) shake(document.querySelector('#task .card'));
+  tg.HapticFeedback.notificationOccurred(ok ? 'success' : 'error');
+  renderChain();
+}
+
+function shake(el) {
+  el.classList.remove('shake');
+  void el.offsetWidth;
+  el.classList.add('shake');
+}
+
+$('sheet-next').onclick = () => next();
 
 function next() {
   current++;
@@ -280,7 +329,7 @@ $('hint-btn').onclick = () => {
   if (hintsLeft <= 0) return tg.showAlert('Подсказки на эту неделю закончились. Ещё можно купить: /buy в чате с ботом');
   hintsLeft--;
   answers[current] = { ...(answers[current] || {}), hint: true };
-  $('hints-chip').textContent = `💡 ${hintsLeft}`;
+  $('hints-chip').textContent = hintsLeft;
   tg.showAlert(t.hint);
 };
 
@@ -310,22 +359,53 @@ setInterval(() => {
   setTimeout(() => run.classList.add('hidden'), 4000);
 }, 15000);
 
+// карточка с крылышками пролетает по волнистой линии; поймал — она улетает в «Профиль»
 function maybeCard() {
-  const card = (day.cards || [])[Math.floor(Math.random() * (day.cards || []).length)];
+  const cards = day.cards || [];
+  const card = cards[Math.floor(Math.random() * cards.length)];
   if (!card || Math.random() > card.chance) return;
+  setTimeout(() => flyCard(card), 700);
+}
+
+function flyCard(card) {
   const fc = $('flycard');
   $('flycard-text').textContent = card.text.replace(/\{(\w+)\}/g, '$1');
-  fc.classList.remove('hidden');
-  fc.style.animation = 'none';
-  void fc.offsetWidth;
-  fc.style.animation = '';
-  const timer = setTimeout(() => fc.classList.add('hidden'), 3000);
+  fc.classList.remove('hidden', 'caught');
+  fc.style.transition = 'none';
+  const W = innerWidth, H = innerHeight;
+  const fromLeft = Math.random() < 0.5;
+  const y0 = H * (0.2 + Math.random() * 0.3);
+  const dur = 4200;
+  const t0 = performance.now();
+  let caught = false;
+  function frame(now) {
+    if (caught) return;
+    const p = (now - t0) / dur;
+    if (p >= 1) return fc.classList.add('hidden');
+    const x = (fromLeft ? -160 + p * (W + 320) : W + 160 - p * (W + 320));
+    const wave = Math.sin(p * Math.PI * 3);
+    const y = y0 + wave * 50 - Math.sin(p * Math.PI) * 60;
+    // наклон по направлению полёта: вверх — нос вверх
+    const tilt = Math.cos(p * Math.PI * 3) * -18 * (fromLeft ? 1 : -1);
+    fc.style.transform = `translate(${x - 80}px, ${y}px) rotate(${tilt}deg)`;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
   fc.onclick = () => {
-    clearTimeout(timer);
+    if (caught) return;
+    caught = true;
     if (!caughtCards.includes(card.id)) caughtCards.push(card.id);
-    fc.classList.add('hidden');
     tg.HapticFeedback.notificationOccurred('success');
-    toast('Карточка в коллекции!');
+    const target = document.querySelector('.nav [data-go="profile"]').getBoundingClientRect();
+    fc.classList.add('caught');
+    fc.style.transition = 'transform .8s cubic-bezier(.5,-0.4,.7,1), opacity .8s';
+    fc.style.transform = `translate(${target.left - 70}px, ${target.top - 40}px) rotate(540deg) scale(.15)`;
+    setTimeout(() => {
+      fc.classList.add('hidden');
+      const nav = document.querySelector('.nav [data-go="profile"]');
+      nav.classList.remove('bump'); void nav.offsetWidth; nav.classList.add('bump');
+      toast('Карточка в коллекции! Её можно бросить в мини-олимпиаде');
+    }, 800);
   };
 }
 
@@ -348,6 +428,7 @@ $('send-btn').onclick = () => {
 
 let ws;
 let wsReady = false;
+let lastClose = '';
 const online = () => ws?.readyState === WebSocket.OPEN && wsReady;
 
 function connect() {
@@ -357,12 +438,18 @@ function connect() {
     const msg = JSON.parse(e.data);
     (handlers[msg.type] || (() => {}))(msg);
   };
-  ws.onclose = () => { wsReady = false; setTimeout(connect, 3000); };
+  ws.onclose = e => {
+    wsReady = false;
+    lastClose = e.reason === 'bad initData' ? 'Сервер не пустил: в «запуск бота.bat» и «запуск сервера.bat» разные токены' : '';
+    setTimeout(connect, 3000);
+  };
 }
 
 function request(type, extra = {}) {
   if (!online()) {
-    if (!['stats', 'check'].includes(type)) toast(API_URL ? 'Нет связи с сервером, пробую подключиться' : 'Эта часть работает, когда запущен сервер api.py');
+    if (type !== 'stats') toast(lastClose || (API_URL
+      ? 'Сервер не отвечает. Если его перезапускали, нажми /start в боте и открой приложение заново'
+      : 'Сервер не подключён: запусти «запуск сервера.bat», потом /start в боте'), 4500);
     return false;
   }
   ws.send(JSON.stringify({ type, ...extra }));
@@ -376,15 +463,6 @@ const handlers = {
     request('profile');
   },
   error(msg) { toast(msg.text, 3500); },
-  checked(msg) {
-    const i = answers.findIndex(a => a?.id === msg.task_id);
-    if (i >= 0) answers[i].ok = msg.ok;
-    const fb = $('feedback');
-    fb.className = 'feedback ' + (msg.ok ? 'ok' : 'bad');
-    fb.innerHTML = (msg.ok ? '<b>Верно!</b>' : `<b>Неверно.</b> Правильный ответ: ${esc(msg.right)}`) + (msg.explanation ? `<br>${esc(msg.explanation)}` : '');
-    tg.HapticFeedback.notificationOccurred(msg.ok ? 'success' : 'error');
-    renderChain();
-  },
   stats(msg) { renderStats(msg.stats); },
   profile(msg) {
     profileData = msg.profile;
@@ -716,6 +794,18 @@ $('game-answer-btn').onclick = () => {
 };
 $('game-answer').addEventListener('keydown', e => e.key === 'Enter' && $('game-answer-btn').click());
 $('game-end').onclick = () => tg.showConfirm('Завершить мини-олимпиаду?', ok => ok && request('end'));
+
+document.addEventListener('click', e => {
+  const pet = e.target.closest('#home-pet .pet-box, #pet-big .pet-box, #fr-pet .pet-box, #p-pet .pet-box');
+  if (!pet) return;
+  pet.classList.remove('jump'); void pet.offsetWidth; pet.classList.add('jump');
+  const heart = document.createElement('span');
+  heart.className = 'heart';
+  heart.textContent = ['❤', '★', '♪'][Math.floor(Math.random() * 3)];
+  pet.appendChild(heart);
+  setTimeout(() => heart.remove(), 1000);
+  tg.HapticFeedback.impactOccurred('light');
+});
 
 // ---------- старт ----------
 

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Олимпиада</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <div id="error-box" class="error hidden"></div>
@@ -33,21 +33,25 @@
 
 <!-- Задача -->
 <section id="task" class="screen">
-  <div class="task-head"><b id="task-mode"></b><div class="chain" id="chain"></div><span class="chip xp" id="hints-chip">💡 0</span></div>
+  <div class="task-head"><b id="task-mode"></b><div class="chain" id="chain"></div><button class="chip hint-chip" id="hint-btn">💡 <span id="hints-chip">0</span></button></div>
   <div class="card">
     <span class="tag" id="task-topic"></span><span class="tag repeat hidden" id="task-repeat">повтор ошибки</span>
     <p class="question" id="task-text"></p>
     <div id="task-body"></div>
     <small class="timer" id="timer">00:00</small>
   </div>
-  <div class="feedback hidden" id="feedback"></div>
   <div class="pet-hint hidden" id="pet-hint"><div class="pet" id="pet-hint-pic"></div><div class="bubble" id="pet-hint-text"></div></div>
   <div class="pet-run hidden" id="pet-run"></div>
-  <div class="bottom-row" id="task-buttons">
-    <button class="btn orange" id="hint-btn">💡 Подсказка</button>
-    <button class="btn green big" id="answer-btn">Ответить</button>
+  <div class="bottom-row" id="task-buttons"><button class="btn green big" id="answer-btn">Проверить</button></div>
+  <div class="sheet" id="sheet">
+    <div class="sheet-head"><span class="sheet-icon" id="sheet-icon">✓</span><b id="sheet-title">Верно!</b><span class="sheet-xp" id="sheet-xp"></span></div>
+    <p id="sheet-text"></p>
+    <button class="btn wide" id="sheet-next">Дальше</button>
   </div>
-  <div class="flycard hidden" id="flycard"><small>КАРТОЧКА</small><b id="flycard-text"></b><small>Нажми, чтобы поймать</small></div>
+  <div class="flycard hidden" id="flycard">
+    <i class="wing l"></i><i class="wing r"></i>
+    <div class="fc-body"><small>КАРТОЧКА</small><b id="flycard-text"></b><small>лови!</small></div>
+  </div>
 </section>
 
 <!-- Итог дня -->
@@ -166,7 +170,7 @@
   <p class="note">Новый ученик? Просто нажми /start в чате с ботом.</p>
 </section>
 
-<small class="version">версия 4</small>
+<small class="version">версия 5</small>
 <nav class="nav">
   <button data-go="home" class="on"><span>🏠</span>Главная</button>
   <button data-go="friends"><span>👥</span>Друзья</button>
@@ -175,6 +179,6 @@
   <button data-go="profile"><span>👤</span>Профиль</button>
 </nav>
 
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

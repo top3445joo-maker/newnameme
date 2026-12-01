@@ -1,3 +1,23 @@
+/* шрифты лежат в web/fonts: Nunito для всего приложения, Balsamiq Sans для питомцев (оба с казахскими буквами) */
+@font-face { font-family: 'Nunito'; font-weight: 400; font-display: swap; src: url(fonts/nunito-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'Nunito'; font-weight: 400; font-display: swap; src: url(fonts/nunito-cyrillic-400-normal.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Nunito'; font-weight: 400; font-display: swap; src: url(fonts/nunito-cyrillic-ext-400-normal.woff2) format('woff2'); unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F; }
+@font-face { font-family: 'Nunito'; font-weight: 700; font-display: swap; src: url(fonts/nunito-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'Nunito'; font-weight: 700; font-display: swap; src: url(fonts/nunito-cyrillic-700-normal.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Nunito'; font-weight: 700; font-display: swap; src: url(fonts/nunito-cyrillic-ext-700-normal.woff2) format('woff2'); unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F; }
+@font-face { font-family: 'Nunito'; font-weight: 800; font-display: swap; src: url(fonts/nunito-latin-800-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'Nunito'; font-weight: 800; font-display: swap; src: url(fonts/nunito-cyrillic-800-normal.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Nunito'; font-weight: 800; font-display: swap; src: url(fonts/nunito-cyrillic-ext-800-normal.woff2) format('woff2'); unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F; }
+@font-face { font-family: 'Nunito'; font-weight: 900; font-display: swap; src: url(fonts/nunito-latin-900-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'Nunito'; font-weight: 900; font-display: swap; src: url(fonts/nunito-cyrillic-900-normal.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Nunito'; font-weight: 900; font-display: swap; src: url(fonts/nunito-cyrillic-ext-900-normal.woff2) format('woff2'); unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F; }
+@font-face { font-family: 'Balsamiq Sans'; font-weight: 400; font-display: swap; src: url(fonts/balsamiq-sans-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'Balsamiq Sans'; font-weight: 400; font-display: swap; src: url(fonts/balsamiq-sans-cyrillic-400-normal.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Balsamiq Sans'; font-weight: 400; font-display: swap; src: url(fonts/balsamiq-sans-cyrillic-ext-400-normal.woff2) format('woff2'); unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F; }
+@font-face { font-family: 'Balsamiq Sans'; font-weight: 700; font-display: swap; src: url(fonts/balsamiq-sans-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'Balsamiq Sans'; font-weight: 700; font-display: swap; src: url(fonts/balsamiq-sans-cyrillic-700-normal.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Balsamiq Sans'; font-weight: 700; font-display: swap; src: url(fonts/balsamiq-sans-cyrillic-ext-700-normal.woff2) format('woff2'); unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F; }
+
 :root {
   --bg1: #4c1d95; --bg2: #7e22ce; --bg3: #db2777;
   --green: #22c55e; --green-d: #15803d;
@@ -7,7 +27,7 @@
 }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 body {
-  font-family: Inter, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: Nunito, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: #fff; min-height: 100vh; padding-bottom: 100px;
   background: linear-gradient(165deg, var(--bg1), var(--bg2) 45%, var(--bg3)) fixed;
 }
@@ -84,8 +104,6 @@ label input, label select, label textarea { margin-top: 4px; text-transform: non
 .node.cur { background: var(--orange); box-shadow: 0 6px 0 var(--orange-d), 0 0 0 8px rgba(245,158,11,.35); transform: scale(1.15); }
 .node.lock { background: var(--soft); border-color: rgba(255,255,255,.4); }
 .node-label { position: absolute; margin: -12px 0 0 40px; font-size: 12px; font-weight: 700; background: #fff; color: #6b21a8; padding: 5px 9px; border-radius: 10px; white-space: nowrap; }
-.pet-walk { display: flex; align-items: flex-end; gap: 4px; animation: walk 6s ease-in-out infinite alternate; }
-@keyframes walk { to { transform: translateX(40px); } }
 .bubble { background: #fff; color: #3b0764; font-weight: 600; font-size: 14px; line-height: 1.35; padding: 10px 12px; border-radius: 16px 16px 16px 4px; box-shadow: 0 6px 14px rgba(0,0,0,.18); max-width: 230px; }
 .bubble.small { font-size: 12px; margin-bottom: 50px; max-width: 160px; }
 
@@ -225,3 +243,78 @@ label input, label select, label textarea { margin-top: 4px; text-transform: non
 .nav button.main { width: 66px; height: 66px; margin-top: -36px; border-radius: 50%; background: var(--green); color: #052e16; font-size: 22px; font-weight: 800;
   box-shadow: 0 5px 0 var(--green-d), 0 0 0 6px #2e1065; justify-content: center; }
 .nav button.main small { font-size: 10px; }
+
+/* --- версия 5 --- */
+.pet-font, .bubble, #pet-name, #pet-kind, .pet-card b, .own-pet small, #fr-pet-name, #p-pet-name, .pet-hint .bubble, #home-bubble {
+  font-family: 'Balsamiq Sans', Nunito, sans-serif;
+}
+#pet-name { font-size: 30px; letter-spacing: .5px; text-shadow: 0 3px 0 rgba(0,0,0,.18); }
+.bubble { font-size: 15px; }
+
+/* питомец гуляет по главной туда-обратно и разворачивается */
+.pet-walk { position: relative; height: 120px; }
+#home-pet { position: absolute; bottom: 0; left: 0; animation: stroll 14s ease-in-out infinite; }
+#home-pet .pet-box { animation: hop .45s ease-in-out infinite; }
+@keyframes stroll {
+  0% { left: 0; transform: scaleX(1); } 40% { left: calc(100% - 110px); transform: scaleX(1); }
+  44% { left: calc(100% - 110px); transform: scaleX(-1); } 50% { left: calc(100% - 110px); transform: scaleX(-1); }
+  90% { left: 0; transform: scaleX(-1); } 94%, 100% { left: 0; transform: scaleX(1); }
+}
+@keyframes hop { 50% { transform: translateY(-7px) rotate(-2deg); } }
+#home-bubble { position: absolute; right: 0; top: -6px; margin: 0; }
+.pet-box.jump { animation: jump .6s cubic-bezier(.3,1.6,.5,1) !important; }
+@keyframes jump { 30% { transform: translateY(-34px) scale(1.06, .94); } 60% { transform: translateY(0) scale(1.1, .88); } }
+.pet-box .heart { position: absolute; left: 50%; top: 0; color: #f472b6; font-size: 24px; pointer-events: none; animation: heart 1s ease-out forwards; }
+@keyframes heart { to { transform: translate(-50%, -60px) scale(1.6); opacity: 0; } }
+.pet.big .pet-box { animation: breathe 3s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes breathe { 50% { transform: scale(1.03, .97); } }
+.pet-run { animation: run 4s linear; }
+.pet-run .pet-box { animation: hop .35s ease-in-out infinite; }
+
+/* задача: подсказка в шапке, кнопка одна */
+#task { padding-bottom: 90px; }
+.hint-chip { background: #fde68a; color: #713f12; font-weight: 800; box-shadow: 0 3px 0 #ca8a04; }
+.hint-chip:active { transform: translateY(2px); box-shadow: none; }
+.btn.big { font-size: 20px; padding: 15px; }
+.option { transition: transform .1s, background .15s; text-align: left; padding-left: 18px; }
+.option:active { transform: scale(.98); }
+.card.shake { animation: shake .4s; }
+@keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+
+/* результат ответа выезжает снизу и закрывает нижние вкладки */
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 18px 18px calc(22px + env(safe-area-inset-bottom));
+  border-radius: 26px 26px 0 0; transform: translateY(110%); transition: transform .35s cubic-bezier(.2,1.2,.4,1); }
+.sheet.up { transform: translateY(0); }
+.sheet.ok { background: #dcfce7; color: #14532d; }
+.sheet.bad { background: #fee2e2; color: #7f1d1d; }
+.sheet-head { display: flex; align-items: center; gap: 10px; }
+.sheet-head b { font-size: 22px; font-weight: 900; flex: 1; }
+.sheet-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 20px; }
+.sheet.ok .sheet-icon { background: var(--green); } .sheet.bad .sheet-icon { background: var(--red); }
+.sheet-xp { font-weight: 900; color: var(--green-d); background: #fff; padding: 4px 10px; border-radius: 999px; }
+.sheet p { margin: 10px 0 4px; font-size: 15px; line-height: 1.4; }
+.sheet .btn { margin-top: 10px; }
+.sheet.ok .btn { background: var(--green); color: #052e16; box-shadow: 0 5px 0 var(--green-d); }
+.sheet.bad .btn { background: var(--red); color: #fff; box-shadow: 0 5px 0 var(--red-d); }
+
+/* карточка с крыльями */
+.flycard { position: fixed; left: 0; top: 0; width: 160px; padding: 0; background: none; box-shadow: none; animation: none; transform: none;
+  z-index: 60; cursor: pointer; will-change: transform; }
+.fc-body { position: relative; z-index: 1; padding: 12px; border-radius: 16px; text-align: center; color: #3b1d00; font-size: 10px; font-weight: 900;
+  background: linear-gradient(135deg, #fef3c7, #fbbf24 60%, #f59e0b); box-shadow: 0 0 0 3px #fff, 0 0 26px 8px rgba(253,224,71,.75);
+  animation: glow 1s ease-in-out infinite alternate; }
+.fc-body b { display: block; font-size: 14px; margin: 4px 0; line-height: 1.2; }
+@keyframes glow { to { box-shadow: 0 0 0 3px #fff, 0 0 40px 14px rgba(253,224,71,.95); } }
+.wing { position: absolute; top: 6px; width: 54px; height: 40px; background: rgba(255,255,255,.92); border-radius: 60% 60% 10% 60%;
+  box-shadow: inset -6px -6px 0 rgba(186,230,253,.9); }
+.wing.l { left: -40px; transform-origin: 100% 80%; animation: flapL .22s ease-in-out infinite alternate; }
+.wing.r { right: -40px; transform-origin: 0 80%; border-radius: 60% 60% 60% 10%; box-shadow: inset 6px -6px 0 rgba(186,230,253,.9); animation: flapR .22s ease-in-out infinite alternate; }
+@keyframes flapL { from { transform: rotate(25deg) scaleY(.6); } to { transform: rotate(-20deg); } }
+@keyframes flapR { from { transform: rotate(-25deg) scaleY(.6); } to { transform: rotate(20deg); } }
+.flycard.caught { opacity: .2; } .flycard.caught .wing { animation-duration: .08s; }
+.nav button.bump span { animation: bump .6s; }
+@keyframes bump { 40% { transform: scale(1.6) translateY(-6px); filter: none; } }
+.sheet-xp:empty { display: none; }
+#copy-code { color: #9333ea; }
+.wing { background: linear-gradient(160deg, #fff, #e0f2fe); border: 2px solid #bae6fd; }
+.wing::after { content: ''; position: absolute; left: 25%; right: 25%; top: 45%; height: 2px; background: #bae6fd; border-radius: 2px; }

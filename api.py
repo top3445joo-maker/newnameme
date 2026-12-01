@@ -3,7 +3,11 @@ import hashlib
 import hmac
 import json
 import os
+import re
+import shutil
+import subprocess
 import sys
+import threading
 import time
 from datetime import timedelta
 from urllib.parse import parse_qsl
@@ -366,9 +370,12 @@ async def ws_handler(request):
     await ws.prepare(request)
     tg_user = check_init_data(request.query.get("init", ""))
     if not tg_user:
+        # чаще всего в «запуск сервера.bat» и «запуск бота.bat» разные токены
+        print("отказ: подпись initData не сошлась, проверьте BOT_TOKEN")
         await ws.close(message=b"bad initData")
         return ws
     user = await db.get_user(tg_user["id"])
+    print("подключился", tg_user.get("first_name"), "" if user else "(ещё не нажал /start)")
     await send(ws, "hello", registered=user is not None)
     async for m in ws:
         if m.type != WSMsgType.TEXT:
@@ -396,14 +403,50 @@ async def ws_handler(request):
     return ws
 
 
+def find_cloudflared():
+    return shutil.which("cloudflared") or next(
+        (p for p in (r"C:\Program Files (x86)\cloudflared\cloudflared.exe", r"C:\Program Files\cloudflared\cloudflared.exe")
+         if os.path.exists(p)), None)
+
+
+def tunnel(port):
+    """Быстрый туннель Cloudflare: без регистрации и без страницы-предупреждения, как у бесплатного ngrok.
+    Адрес новый при каждом запуске, поэтому он пишется в файл, а bot.py читает его оттуда."""
+    exe = find_cloudflared()
+    if not exe:
+        print("cloudflared не найден. Установите: winget install Cloudflare.cloudflared, потом откройте новое окно")
+        return
+    proc = subprocess.Popen([exe, "tunnel", "--no-autoupdate", "--url", f"http://localhost:{port}"],
+                            stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace")
+    for line in proc.stderr:
+        found = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", line)
+        if found:
+            url = found.group().replace("https://", "wss://") + "/ws"
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "адрес сервера.txt"), "w", encoding="utf-8") as f:
+                f.write(url)
+            print("адрес для приложения:", url)
+            print("проверка в браузере:", found.group(), " (должно открыться «api.py работает»)")
+            print("в Telegram нажмите /start, чтобы кнопка «Решать» получила новый адрес")
+            break
+    for _ in proc.stderr:       # cloudflared пишет лог всё время, его надо читать, иначе он встанет
+        pass
+
+
+async def index(request):
+    return web.Response(text="api.py работает")
+
+
 async def main():
     app = web.Application()
     app.router.add_get("/ws", ws_handler)
+    app.router.add_get("/", index)
     runner = web.AppRunner(app)
     await runner.setup()
     port = int(os.environ.get("API_PORT", 8080))
     await web.TCPSite(runner, port=port).start()
     print("api.py слушает порт", port)
+    if os.environ.get("TUNNEL", "1") == "1":
+        threading.Thread(target=tunnel, args=(port,), daemon=True).start()
     await asyncio.Event().wait()
 
 
