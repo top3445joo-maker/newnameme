@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Олимпиада</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="style.css?v=4">
+</head>
+<body>
+<div id="error-box" class="error hidden"></div>
+<div id="toast" class="toast hidden"></div>
+
+<header class="top">
+  <b id="title">Привет!</b>
+  <div class="chips"><span class="chip fire" id="chip-streak">🔥 0</span><span class="chip xp" id="chip-xp">★ 0</span></div>
+</header>
+
+<!-- Главная -->
+<section id="home" class="screen active">
+  <div class="seg" id="home-tabs"><button class="on" data-sub="today">Сегодня</button><button data-sub="stats">Статистика</button><button class="icon" data-go="calendar">📅</button></div>
+  <div id="home-today">
+    <div class="streak"><span class="flame">🔥</span><div><b id="streak-big">0 дней</b><small>серия подряд</small></div><span class="premium hidden" id="premium-badge">Премиум</span></div>
+    <div class="road" id="road"></div>
+    <div class="pet-walk" id="pet-walk"><div class="pet" id="home-pet"></div><div class="bubble small" id="home-bubble"></div></div>
+  </div>
+  <div id="home-stats" class="hidden">
+    <div class="stats4" id="stats-top"></div>
+    <h3>Оценки по дням</h3><div class="grades" id="stats-days"></div>
+    <h3>Темы</h3><div id="stats-topics"></div>
+  </div>
+</section>
+
+<!-- Задача -->
+<section id="task" class="screen">
+  <div class="task-head"><b id="task-mode"></b><div class="chain" id="chain"></div><span class="chip xp" id="hints-chip">💡 0</span></div>
+  <div class="card">
+    <span class="tag" id="task-topic"></span><span class="tag repeat hidden" id="task-repeat">повтор ошибки</span>
+    <p class="question" id="task-text"></p>
+    <div id="task-body"></div>
+    <small class="timer" id="timer">00:00</small>
+  </div>
+  <div class="feedback hidden" id="feedback"></div>
+  <div class="pet-hint hidden" id="pet-hint"><div class="pet" id="pet-hint-pic"></div><div class="bubble" id="pet-hint-text"></div></div>
+  <div class="pet-run hidden" id="pet-run"></div>
+  <div class="bottom-row" id="task-buttons">
+    <button class="btn orange" id="hint-btn">💡 Подсказка</button>
+    <button class="btn green big" id="answer-btn">Ответить</button>
+  </div>
+  <div class="flycard hidden" id="flycard"><small>КАРТОЧКА</small><b id="flycard-text"></b><small>Нажми, чтобы поймать</small></div>
+</section>
+
+<!-- Итог дня -->
+<section id="done" class="screen">
+  <div class="card center"><h2 id="done-title">Готово!</h2><p id="done-text"></p></div>
+  <button class="btn green wide" id="send-btn">Отправить ответы боту</button>
+  <p class="note">После отправки приложение закроется, а бот пришлёт итог и новые задачи</p>
+</section>
+
+<!-- Друзья -->
+<section id="friends" class="screen">
+  <div class="card center"><small>Твой код дружбы</small><b class="code" id="my-code">--------</b><button class="link" id="copy-code">Скопировать</button></div>
+  <div class="row"><input id="friend-code" placeholder="Код друга" maxlength="8"><button class="btn green" id="add-friend">Добавить</button></div>
+  <div id="friend-requests"></div>
+  <h3>Друзья</h3><div id="friend-list"><p class="note">Пока никого</p></div>
+  <div class="row"><button class="btn orange" data-go="room">Своя олимпиада</button></div>
+</section>
+
+<!-- Профиль друга -->
+<section id="friend" class="screen">
+  <div class="profile-head"><div class="avatar" id="fr-avatar"></div><div><b id="fr-name"></b><small id="fr-level"></small></div></div>
+  <div class="stats4" id="fr-stats"></div>
+  <div class="pet-stage small"><div class="pet" id="fr-pet"></div></div>
+  <p class="center" id="fr-pet-name"></p>
+  <div class="row"><button class="btn ghost" data-go="friends">Назад</button><button class="btn red" id="fr-remove">Удалить из друзей</button></div>
+</section>
+
+<!-- Мини-олимпиада: лобби -->
+<section id="room" class="screen">
+  <div id="room-out">
+    <h3>Создать мини-олимпиаду</h3>
+    <div class="modes">
+      <button class="mode on" data-mode="duel"><b>1 на 1</b><small>Бросайте друг другу карточки</small></button>
+      <button class="mode" data-mode="team"><b>2 на 2</b><small>Очки команды складываются</small></button>
+      <button class="mode" data-mode="race"><b>Гонка</b><small>Одна задача на всех, кто быстрее</small></button>
+      <button class="mode" data-mode="host"><b>С ведущим</b><small>Ты бросаешь задачи всем</small></button>
+    </div>
+    <button class="btn orange wide" id="room-create">Создать</button>
+    <h3>Или войти по коду</h3>
+    <div class="row"><input id="room-join-code" placeholder="Код олимпиады" maxlength="6"><button class="btn green" id="room-join">Войти</button></div>
+  </div>
+  <div id="room-in" class="hidden">
+    <div class="card center"><small>Код олимпиады</small><b class="code" id="room-code"></b><small id="room-mode"></small></div>
+    <div id="room-players"></div>
+    <button class="btn green wide hidden" id="room-start">Начать</button>
+    <button class="btn ghost wide" id="room-leave">Выйти</button>
+  </div>
+</section>
+
+<!-- Мини-олимпиада: игра -->
+<section id="game" class="screen">
+  <div class="task-head"><b id="game-round"></b><span class="chip red" id="game-timer">0:60</span></div>
+  <div id="game-cols" class="cols"></div>
+  <div id="game-score"></div>
+  <div class="card hidden" id="game-task"><span class="tag" id="game-topic"></span><p class="question" id="game-text"></p><small id="game-who"></small></div>
+  <div id="game-throw" class="hidden"><h3>Твой ход: брось карточку</h3><div class="cards" id="game-cards"></div></div>
+  <p class="note" id="game-wait"></p>
+  <div class="row hidden" id="game-answer-row"><input id="game-answer" inputmode="decimal" placeholder="Ответ"><button class="btn green" id="game-answer-btn">Ответить</button></div>
+  <button class="btn red wide hidden" id="game-end">Завершить олимпиаду</button>
+  <div class="card center hidden" id="game-final"><h2>Итоги</h2><div id="game-places"></div><button class="btn green wide" data-go="friends">К друзьям</button></div>
+</section>
+
+<!-- Каталог -->
+<section id="shop" class="screen">
+  <div class="seg" id="shop-tabs"><button class="on" data-kind="pet">Питомцы</button><button data-kind="pet_wear">Одежда</button><button data-kind="profile_color">Краски</button><button data-kind="decor">Украшения</button></div>
+  <div class="grid" id="shop-grid"></div>
+  <div class="paid-box"><b>За деньги</b><small>Премиум (XP ×2, 5 подсказок в неделю), 500 XP, подсказки, дракончик. Купить: команда /buy в чате с ботом</small></div>
+</section>
+
+<!-- Профиль -->
+<section id="profile" class="screen">
+  <div class="profile-head"><div class="avatar" id="avatar"><img class="frame hidden" id="avatar-frame"></div><div><b id="p-name"></b><small id="p-level"></small><span class="badge hidden" id="p-premium"></span></div></div>
+  <div class="stats4" id="p-stats"></div>
+  <h3>Коллекция карточек</h3><div class="cards" id="p-cards"></div>
+  <div class="pet-card" data-go="pet"><div class="pet" id="p-pet"></div><div><b id="p-pet-name">Питомца пока нет</b><small id="p-pet-kind">Купи в каталоге</small></div><button class="btn orange">Открыть</button></div>
+  <h3>Мои вещи</h3><div class="grid" id="p-items"></div>
+  <h3>Вход по почте</h3>
+  <p class="note left" id="p-email-note">Если потеряешь Telegram, войдёшь в аккаунт по почте и паролю</p>
+  <div class="col"><input id="email" type="email" placeholder="Почта"><input id="password" type="password" placeholder="Пароль от 6 символов"><button class="btn green" id="bind-email">Привязать</button></div>
+</section>
+
+<!-- Питомец -->
+<section id="pet" class="screen">
+  <div class="pet-stage"><span class="rarity big" id="pet-rarity"></span><div class="pet big" id="pet-big"></div><div class="shadow"></div></div>
+  <h2 class="center" id="pet-name"></h2><p class="center note" id="pet-kind"></p>
+  <div id="pet-stats"></div>
+  <h3>Мои питомцы</h3><div class="own-pets" id="pet-list"></div>
+  <h3>Гардероб</h3><div class="grid" id="pet-wardrobe"></div>
+  <button class="btn ghost wide" id="pet-rename">Переименовать</button>
+</section>
+
+<!-- Календарь -->
+<section id="calendar" class="screen">
+  <div class="seg" id="cal-tabs"><button class="on" data-tab="all">Все</button><button data-tab="kz">Казахстан</button><button data-tab="world">Мир</button><button data-tab="mine">Мои</button></div>
+  <div class="month"><div class="mh"><button class="link" id="m-prev">‹</button><b id="m-title"></b><button class="link" id="m-next">›</button></div>
+    <div class="wd"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+    <div class="days" id="m-days"></div></div>
+  <div id="events"></div>
+  <button class="fab" data-go="note">+</button>
+</section>
+
+<!-- Новая заметка -->
+<section id="note" class="screen">
+  <h3>Новая заметка</h3>
+  <label>Название<input id="n-title" placeholder="Районный этап, школа № 12"></label>
+  <label>Дата<input id="n-date" type="date"></label>
+  <label>Заметка<textarea id="n-text" placeholder="Что взять, что повторить"></textarea></label>
+  <label>Напомнить<select id="n-remind"><option value="-1">не напоминать</option><option value="0">в день, в 8:00</option><option value="1" selected>за 1 день, в 18:00</option><option value="3">за 3 дня, в 18:00</option></select></label>
+  <button class="btn green wide" id="n-save">Сохранить</button>
+</section>
+
+<!-- Вход с нового Telegram -->
+<section id="login" class="screen">
+  <div class="card"><h3>Уже занимался раньше?</h3><p>Войди по почте и паролю, которые привязывал в профиле, и XP, питомец и друзья вернутся.</p></div>
+  <div class="col"><input id="l-email" type="email" placeholder="Почта"><input id="l-password" type="password" placeholder="Пароль"><button class="btn green" id="l-btn">Войти</button></div>
+  <p class="note">Новый ученик? Просто нажми /start в чате с ботом.</p>
+</section>
+
+<small class="version">версия 4</small>
+<nav class="nav">
+  <button data-go="home" class="on"><span>🏠</span>Главная</button>
+  <button data-go="friends"><span>👥</span>Друзья</button>
+  <button data-go="task" class="main">▶<small>Решать</small></button>
+  <button data-go="shop"><span>🛍</span>Каталог</button>
+  <button data-go="profile"><span>👤</span>Профиль</button>
+</nav>
+
+<script src="app.js?v=4"></script>
+</body>
+</html>
