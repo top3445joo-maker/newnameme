@@ -121,7 +121,8 @@ let ticking = false;
 function tick() {
   if (ticking) return;
   ticking = true;
-  requestAnimationFrame(function frame(now) {
+  requestAnimationFrame(function frame() {
+    const now = performance.now();
     let busy = false;
     for (const it of liquids) {
       const l = it.L.value(now), r = it.R.value(now);
@@ -506,7 +507,8 @@ function flyCard(card) {
   const dur = 4200;
   const t0 = performance.now();
   let caught = false;
-  function frame(now) {
+  function frame() {
+    const now = performance.now();
     if (caught) return;
     const p = (now - t0) / dur;
     if (p >= 1) return fc.classList.add('hidden');
@@ -560,8 +562,10 @@ let lastClose = '';
 const online = () => ws?.readyState === WebSocket.OPEN && wsReady;
 
 function connect() {
-  if (!API_URL || !tg.initData) return;      // без сервера работают задачи дня, остальное покажет подсказку
-  ws = new WebSocket(`${API_URL}?init=${encodeURIComponent(tg.initData)}`);
+  // с кнопки обычной клавиатуры initData пустая, тогда входим по пропуску, который подписал бот
+  const auth = tg.initData ? `init=${encodeURIComponent(tg.initData)}` : params.get('t') ? `t=${params.get('t')}` : '';
+  if (!API_URL || !auth) return;
+  ws = new WebSocket(`${API_URL}?${auth}`);
   ws.onmessage = e => {
     const msg = JSON.parse(e.data);
     (handlers[msg.type] || (() => {}))(msg);

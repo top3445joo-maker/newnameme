@@ -311,3 +311,8 @@ label input, label select, label textarea { margin-top: 6px; color: var(--ink); 
 .nav .ind { top: 6px; bottom: 6px; border-radius: 18px; background: #fff; box-shadow: none; }
 .nav button.bump .ic { animation: bump .6s var(--spring); }
 @keyframes bump { 40% { transform: scale(1.35) translateY(-3px); } }
+
+/* у окна Telegram на компьютере после нажатия остаётся белая рамка фокуса */
+button:focus { outline: none; }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.nav > button:focus-visible { outline-color: #fff; }
