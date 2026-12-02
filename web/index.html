@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Олимпиада</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <div id="error-box" class="error hidden"></div>
@@ -13,14 +13,14 @@
 
 <header class="top">
   <b id="title">Привет!</b>
-  <div class="chips"><span class="chip fire" id="chip-streak">🔥 0</span><span class="chip xp" id="chip-xp">★ 0</span></div>
+  <div class="chips"><span class="chip" id="chip-streak"></span><span class="chip" id="chip-xp"></span></div>
 </header>
 
 <!-- Главная -->
 <section id="home" class="screen active">
-  <div class="seg" id="home-tabs"><button class="on" data-sub="today">Сегодня</button><button data-sub="stats">Статистика</button><button class="icon" data-go="calendar">📅</button></div>
+  <div class="seg" id="home-tabs"><button class="on" data-sub="today">Сегодня</button><button data-sub="stats">Статистика</button><button class="icon" data-go="calendar" data-icon="calendar"></button></div>
   <div id="home-today">
-    <div class="streak"><span class="flame">🔥</span><div><b id="streak-big">0 дней</b><small>серия подряд</small></div><span class="premium hidden" id="premium-badge">Премиум</span></div>
+    <div class="streak"><span class="flame" data-icon="flame"></span><div><b id="streak-big">0 дней</b><small>серия подряд</small></div><span class="premium hidden" id="premium-badge">Премиум</span></div>
     <div class="road" id="road"></div>
     <div class="pet-walk" id="pet-walk"><div class="pet" id="home-pet"></div><div class="bubble small" id="home-bubble"></div></div>
   </div>
@@ -33,7 +33,7 @@
 
 <!-- Задача -->
 <section id="task" class="screen">
-  <div class="task-head"><b id="task-mode"></b><div class="chain" id="chain"></div><button class="chip hint-chip" id="hint-btn">💡 <span id="hints-chip">0</span></button></div>
+  <div class="task-head"><b id="task-mode"></b><div class="chain" id="chain"></div><button class="chip hint-chip" id="hint-btn"><i data-icon="bulb"></i><span id="hints-chip">0</span></button></div>
   <div class="card">
     <span class="tag" id="task-topic"></span><span class="tag repeat hidden" id="task-repeat">повтор ошибки</span>
     <p class="question" id="task-text"></p>
@@ -170,15 +170,15 @@
   <p class="note">Новый ученик? Просто нажми /start в чате с ботом.</p>
 </section>
 
-<small class="version">версия 5</small>
+<small class="version">версия 6</small>
 <nav class="nav">
-  <button data-go="home" class="on"><span>🏠</span>Главная</button>
-  <button data-go="friends"><span>👥</span>Друзья</button>
-  <button data-go="task" class="main">▶<small>Решать</small></button>
-  <button data-go="shop"><span>🛍</span>Каталог</button>
-  <button data-go="profile"><span>👤</span>Профиль</button>
+  <button data-go="home" class="on"><i data-icon="home"></i><small>Главная</small></button>
+  <button data-go="friends"><i data-icon="users"></i><small>Друзья</small></button>
+  <button data-go="task"><i data-icon="play"></i><small>Решать</small></button>
+  <button data-go="shop"><i data-icon="bag"></i><small>Каталог</small></button>
+  <button data-go="profile"><i data-icon="user"></i><small>Профиль</small></button>
 </nav>
 
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

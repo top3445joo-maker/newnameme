@@ -37,6 +37,131 @@ const RARITY = { common: ['обычный', '#94a3b8'], rare: ['редкий', '
 const MODES = { duel: '1 на 1', team: '2 на 2', race: 'Гонка', host: 'С ведущим' };
 const PET_PHRASES = ['Решим ещё пару задач?', 'Я в тебя верю!', 'Ошибки — это тоже опыт', 'Серию не теряем!', 'Сегодня отличный день для комбинаторики'];
 
+
+// ---------- значки: один набор, одна толщина линии ----------
+
+const ICONS = {
+  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 14.8c1.8.7 3 2.4 3.5 5.2"/>',
+  play: '<path d="M7.5 4.8v14.4L19 12z"/>',
+  bag: '<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"/>',
+  flame: '<path d="M12 21c-3.9 0-6.5-2.6-6.5-6 0-3.4 2.6-5.2 3.6-8.6.3 1.9 1.4 3 2.4 3.6.3-2.8 1.7-5.2 4-7 .1 3.4 3 5.6 3 10 0 4.6-2.8 8-6.5 8z"/>',
+  star: '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/>',
+  bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+};
+const ic = name => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
+document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = ic(el.dataset.icon));
+
+// ---------- пружины ----------
+
+// переходная функция пружины в замкнутом виде: значение зависит только от времени
+function springStep(t, w = 14, z = 0.82) {
+  if (t <= 0) return 0;
+  const wd = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t));
+}
+
+// величина, у которой цель меняется много раз: сумма пружин, по одной на каждую смену цели,
+// поэтому смена цели посреди движения не даёт рывка ни в положении, ни в скорости
+class Spring {
+  constructor(v) { this.base = v; this.steps = []; }
+  target() { return this.steps.reduce((a, s) => a + s.d, this.base); }
+  set(v, w) {
+    const d = v - this.target();
+    if (Math.abs(d) > 0.01) this.steps.push({ t0: performance.now(), d, w });
+  }
+  jump(v) { this.base = v; this.steps = []; }
+  value(now) {
+    let v = this.base;
+    this.steps = this.steps.filter(s => {
+      const t = (now - s.t0) / 1000;
+      if (t > 2) { this.base += s.d; return false; }      // пружина давно успокоилась, переносим в основу
+      v += s.d * springStep(t, s.w);
+      return true;
+    });
+    return v;
+  }
+  busy() { return this.steps.length > 0; }
+}
+
+// индикатор вкладок: передний край бежит на быстрой пружине, задний догоняет на медленной,
+// поэтому в движении индикатор вытягивается, а на месте снова становится ровной таблеткой
+const liquids = [];
+function liquid(bar) {
+  if (bar.querySelector(':scope > .ind')) return;
+  const ind = document.createElement('i');
+  ind.className = 'ind';
+  bar.prepend(ind);
+  const item = { bar, ind, L: new Spring(0), R: new Spring(0), ready: false };
+  liquids.push(item);
+  placeLiquid(item, true);
+}
+
+function placeLiquid(item, instant) {
+  const on = item.bar.querySelector(':scope > button.on');
+  item.ind.style.opacity = on ? 1 : 0;
+  // у закреплённой панели offsetParent пустой, поэтому видимость проверяем по размерам
+  if (!on || !item.bar.getClientRects().length || !on.offsetWidth) return;
+  const l = on.offsetLeft, r = l + on.offsetWidth;
+  if (instant || !item.ready) { item.L.jump(l); item.R.jump(r); item.ready = true; }
+  else {
+    const right = l > item.L.target();
+    item.L.set(l, right ? 13 : 24);
+    item.R.set(r, right ? 24 : 13);
+  }
+  tick();
+}
+
+let ticking = false;
+function tick() {
+  if (ticking) return;
+  ticking = true;
+  requestAnimationFrame(function frame(now) {
+    let busy = false;
+    for (const it of liquids) {
+      const l = it.L.value(now), r = it.R.value(now);
+      it.ind.style.transform = `translateX(${l}px)`;
+      it.ind.style.width = `${Math.max(8, r - l)}px`;
+      busy ||= it.L.busy() || it.R.busy();
+    }
+    if (busy) requestAnimationFrame(frame); else ticking = false;
+  });
+}
+
+// класс .on у кнопок меняет остальной код, индикатор просто следит за ним
+new MutationObserver(muts => {
+  const bars = new Set(muts.map(m => m.target.parentElement).filter(b => b?.classList.contains('seg') || b?.classList.contains('nav')));
+  bars.forEach(b => { const it = liquids.find(x => x.bar === b); if (it) placeLiquid(it); });
+}).observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
+
+document.querySelectorAll('.seg, .nav').forEach(liquid);
+addEventListener('resize', () => liquids.forEach(it => placeLiquid(it, true)));
+
+// появление: размытие уходит, элемент поднимается на место; кривая та же пружина
+const SPRING = 'linear(0, .07, .222, .396, .559, .697, .804, .882, .936, .972, .993, 1.004, 1.010, 1.011, 1.009, 1.006, 1.003, 1.001, 1)';
+function enter(el, delay = 0, dy = 10) {
+  el.animate([
+    { opacity: 0, transform: `translateY(${dy}px) scale(.985)`, filter: 'blur(6px)' },
+    { opacity: 1, transform: 'none', filter: 'blur(0)' },
+  ], { duration: 560, delay, easing: SPRING, fill: 'backwards' });
+}
+
+// списки, которые приходят с сервера, появляются по одному элементу
+const STAGGER = ['shop-grid', 'friend-list', 'friend-requests', 'events', 'p-items', 'p-cards', 'pet-wardrobe', 'pet-list',
+  'stats-top', 'stats-days', 'stats-topics', 'room-players', 'p-stats', 'pet-stats', 'game-cards', 'game-places', 'task-body'];
+const staggerObs = new MutationObserver(muts => {
+  for (const box of new Set(muts.map(m => m.target))) {
+    if (!box.offsetParent) continue;
+    [...box.children].slice(0, 14).forEach((c, i) => enter(c, i * 35, 8));
+  }
+});
+STAGGER.forEach(id => $(id) && staggerObs.observe($(id), { childList: true }));
+
 // ---------- данные от бота ----------
 
 function readDay() {
@@ -99,8 +224,8 @@ function petHtml(image, wear = [], size = 100) {
 }
 
 function updateChips() {
-  $('chip-streak').textContent = `🔥 ${me.streak ?? 0}`;
-  $('chip-xp').textContent = `★ ${me.xp ?? 0}`;
+  $('chip-streak').innerHTML = `${ic('flame')}${me.streak ?? 0}`;
+  $('chip-xp').innerHTML = `${ic('star')}${me.xp ?? 0}`;
   $('title').textContent = me.name ? `Привет, ${me.name}` : 'Привет!';
 }
 
@@ -108,9 +233,12 @@ function updateChips() {
 
 function show(id) {
   if (id === 'task' && !day.tasks.length) return toast('Задачи открываются кнопкой «Решать» в чате с ботом');
+  const was = document.querySelector('.screen.active')?.id;
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.go === id));
   window.scrollTo(0, 0);
+  if (was !== id) enter($(id), 0, 14);
+  $(id).querySelectorAll('.seg').forEach(b => { const it = liquids.find(x => x.bar === b); if (it) placeLiquid(it, true); });
   if (id === 'task') openTask(current);
   if (id === 'friends') {
     if (me.friend_code) $('my-code').textContent = me.friend_code;
@@ -141,7 +269,7 @@ function renderHome() {
     ${day.tasks.map((t, i) => {
       const a = answers[i];
       const cls = a ? (a.ok === false ? 'bad' : 'done') : i === current ? 'cur' : 'lock';
-      return `<button class="node ${cls}" style="left:${pts[i][0]}%;top:${pts[i][1]}%" data-go="task">${a ? (a.ok === false ? '✕' : '✓') : i === current ? '★' : i + 1}</button>`;
+      return `<button class="node ${cls}" style="left:${pts[i][0]}%;top:${pts[i][1]}%" data-go="task">${a ? ic(a.ok === false ? 'x' : 'check') : i === current ? ic('play') : i + 1}</button>`;
     }).join('')}
     <div class="node-label" style="left:${pts[Math.min(current, pts.length - 1)][0]}%;top:${pts[Math.min(current, pts.length - 1)][1]}%">${esc(day.tasks[Math.min(current, day.tasks.length - 1)].topic)}</div>`
     : '<p class="note">Нажми «Решать» в чате с ботом, и здесь появятся задачи на сегодня</p>';
@@ -166,7 +294,7 @@ document.querySelectorAll('#home-tabs [data-sub]').forEach(b => b.onclick = () =
 
 function renderStats(s) {
   if (!s) {
-    $('stats-top').innerHTML = `<div><b>🔥 ${me.streak ?? 0}</b><small>серия</small></div><div><b>★ ${me.xp ?? 0}</b><small>XP</small></div><div><b>${me.level ?? '-'}</b><small>уровень</small></div><div><b>💡 ${me.hints ?? 0}</b><small>подсказки</small></div>`;
+    $('stats-top').innerHTML = `<div><b>${ic('flame')}${me.streak ?? 0}</b><small>серия</small></div><div><b>${ic('star')}${me.xp ?? 0}</b><small>XP</small></div><div><b>${me.level ?? '-'}</b><small>уровень</small></div><div><b>${ic('bulb')}${me.hints ?? 0}</b><small>подсказки</small></div>`;
     $('stats-days').innerHTML = '<p class="note">Подробная статистика появится, когда запущен сервер</p>';
     $('stats-topics').innerHTML = '';
     return;
@@ -297,7 +425,7 @@ function showSheet(ok, t) {
   const sheet = $('sheet');
   sheet.classList.remove('ok', 'bad');
   sheet.classList.add(ok ? 'ok' : 'bad', 'up');
-  $('sheet-icon').textContent = ok ? '✓' : '✕';
+  $('sheet-icon').innerHTML = ic(ok ? 'check' : 'x');
   $('sheet-title').textContent = ok ? ['Верно!', 'Отлично!', 'Так держать!'][Math.floor(Math.random() * 3)] : 'Не совсем';
   $('sheet-xp').textContent = ok ? `+${me.premium ? 20 : 10} XP` : '';
   const right = t.type === 'grid' ? '' : `Правильный ответ: ${t.answer}. `;
@@ -483,7 +611,7 @@ const handlers = {
         ${i.rarity ? `<span class="rarity" style="background:${RARITY[i.rarity][1]}">${RARITY[i.rarity][0]}</span>` : ''}
         <div class="ipic">${itemPic(i)}</div><b>${esc(i.name)}</b>
         ${i.owned ? '<span class="price own">куплено</span>'
-          : i.price_xp != null ? `<button class="price" data-buy="${i.id}" data-cost="${i.price_xp}">★ ${i.price_xp}</button>`
+          : i.price_xp != null ? `<button class="price" data-buy="${i.id}" data-cost="${i.price_xp}">${ic('star')}${i.price_xp}</button>`
           : `<span class="price money">${Math.round(i.price)} тг</span>`}
       </div>`).join('');
   },
@@ -499,7 +627,7 @@ const handlers = {
       <button class="btn green xs" data-accept="${r.id}">Принять</button></div>`).join('');
     $('friend-list').innerHTML = msg.list.length ? msg.list.map(f => `
       <div class="friend" data-friend="${f.id}"><div class="ava">${esc(f.name[0])}</div>
-      <div class="fi"><b>${esc(f.name)}</b><small>ур. ${f.level ?? '-'} · ★ ${f.xp} · 🔥 ${f.streak_days}</small></div>
+      <div class="fi"><b>${esc(f.name)}</b><small>ур. ${f.level ?? '-'} · ${ic('star')}${f.xp} · ${ic('flame')}${f.streak_days}</small></div>
       <div class="minipet">${petHtml(f.pet_image, [], 44)}</div></div>`).join('') : '<p class="note">Пока никого. Поделись своим кодом</p>';
   },
   friend_added(msg) { toast(msg.ok ? 'Заявка отправлена' : 'Код не найден'); request('friends'); },
@@ -508,7 +636,7 @@ const handlers = {
     $('fr-name').textContent = p.name;
     $('fr-level').textContent = `Уровень ${p.level ?? '-'} · код ${p.friend_code}`;
     $('fr-avatar').textContent = p.name[0];
-    $('fr-stats').innerHTML = `<div><b>🔥 ${p.streak}</b><small>серия</small></div><div><b>★ ${p.xp}</b><small>XP</small></div><div><b>${p.cards.length}</b><small>карточек</small></div><div><b>${p.items.filter(i => i.kind === 'pet').length}</b><small>питомцев</small></div>`;
+    $('fr-stats').innerHTML = `<div><b>${ic('flame')}${p.streak}</b><small>серия</small></div><div><b>${ic('star')}${p.xp}</b><small>XP</small></div><div><b>${p.cards.length}</b><small>карточек</small></div><div><b>${p.items.filter(i => i.kind === 'pet').length}</b><small>питомцев</small></div>`;
     const wear = p.items.filter(i => i.is_equipped && i.kind === 'pet_wear').map(i => i.image);
     $('fr-pet').innerHTML = petHtml(p.pet?.image, wear, 140);
     $('fr-pet-name').textContent = p.pet ? `${p.pet.pet_name} · ${RARITY[p.pet.rarity][0]}` : 'Питомца пока нет';
@@ -592,7 +720,7 @@ function renderProfile() {
   $('avatar').dataset.letter = p.name[0];
   $('avatar-frame').classList.toggle('hidden', !me.frame);
   if (me.frame) $('avatar-frame').src = me.frame;
-  $('p-stats').innerHTML = `<div><b>🔥 ${p.streak}</b><small>серия</small></div><div><b>★ ${p.xp}</b><small>XP</small></div><div><b>💡 ${p.hints}</b><small>подсказки</small></div><div><b>${p.cards.length}</b><small>карточек</small></div>`;
+  $('p-stats').innerHTML = `<div><b>${ic('flame')}${p.streak}</b><small>серия</small></div><div><b>${ic('star')}${p.xp}</b><small>XP</small></div><div><b>${ic('bulb')}${p.hints}</b><small>подсказки</small></div><div><b>${p.cards.length}</b><small>карточек</small></div>`;
   $('p-cards').innerHTML = p.cards.length ? p.cards.map(c => `<div class="mc"><b>${esc(c.text.replace(/\{(\w+)\}/g, '$1'))}</b><small>${esc(c.topic)}</small></div>`).join('')
     : '<p class="note">Лови карточки, когда решаешь задачи дня</p>';
   $('p-pet').innerHTML = petHtml(p.pet?.image, me.wear, 70);
@@ -676,7 +804,7 @@ function spanDays(a, b) {
 }
 
 function fmtDate(e) {
-  if (!e.starts_on) return ['?', 'дата уточняется'];
+  if (!e.starts_on) return ['—', 'позже'];
   const s = new Date(e.starts_on);
   const mon = s.toLocaleDateString('ru-RU', { month: 'short' });
   return [e.ends_on && e.ends_on !== e.starts_on ? `${s.getDate()}–${new Date(e.ends_on).getDate()}` : String(s.getDate()), mon];
@@ -690,9 +818,9 @@ function renderEvents() {
     const kz = e.country === 'Казахстан';
     return `<div class="event ${mine ? 'mine' : kz ? 'kz' : 'world'}">
       <div class="evd"><b>${esc(d)}</b><small>${esc(m)}</small></div>
-      <div class="evt"><b>${esc(e.title)}</b><small>${mine ? (e.note ? esc(e.note) : 'моя заметка') + (e.remind_at ? ' · 🔔' : '')
+      <div class="evt"><b>${esc(e.title)}</b><small>${mine ? (e.note ? esc(e.note) : 'моя заметка') + (e.remind_at ? ' · напомню' : '')
         : esc([e.city, e.country].filter(Boolean).join(', ')) + (e.note ? ' · ' + esc(e.note) : '')}</small></div>
-      ${mine ? `<button class="btn ghost xs" data-del="${e.id}">✕</button>`
+      ${mine ? `<button class="btn ghost xs" data-del="${e.id}">${ic('x')}</button>`
         : joined.has(e.id) ? '<span class="chip xp">участвую</span>' : `<button class="btn ghost xs" data-join="${e.id}">Участвую</button>`}
     </div>`;
   }).join('') : '<p class="note">Здесь пока пусто</p>';
